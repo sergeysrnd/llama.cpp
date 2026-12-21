@@ -1324,6 +1324,8 @@ static __global__ void mul_mat_q_few_wmma(
 #endif // defined(AMD_WMMA_AVAILABLE)
 }
 
+#include "rtx3090-mmq.cuh"
+
 // ggml_is_constant (static in ggml.c) on the tensor that a view points to
 static bool mmq_few_is_constant(const ggml_tensor * src0) {
     const ggml_tensor * x_root = src0->view_src ? src0->view_src : src0;
@@ -1595,6 +1597,17 @@ void ggml_cuda_mul_mat_q_few(ggml_backend_cuda_context & ctx, const ggml_tensor 
         quantize_mmq_few_q8_1_cuda(src1->data, src1->type, src1_q.get(), mmq_few_ds_layout(src0->type), src0->type == GGML_TYPE_NVFP4,
             ne10, nb11/nb10, nb12/nb10, nb13/nb10, ne11, ne12, ne13, stream);
     }
+
+#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+    if (!fusion && ncg == 1 && rtx3090_enabled(ctx.device, rtx3090_op::mmq)) {
+        const bool launched = ids
+            ? rtx3090_mmq<true>(src0, src1, dst, src1_q.get(), pairs.get(), npairs_max, stream)
+            : rtx3090_mmq<false>(src0, src1, dst, src1_q.get(), nullptr, 0, stream);
+        if (launched) {
+            return;
+        }
+    }
+#endif
 
     switch (src0->type) {
         case GGML_TYPE_Q8_0:

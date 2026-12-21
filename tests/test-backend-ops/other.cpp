@@ -4714,6 +4714,14 @@ void add_eval_cases_other(std::vector<std::unique_ptr<test_case>> & test_cases) 
             test_cases.emplace_back(new test_top_k(GGML_TYPE_F32, {n, 2, 1, 3}, k, true));
         }
     }
+    // SM86 single-block / merge boundary, vocabulary sampling and ties spanning multiple slices.
+    for (int cols : {65535, 65536, 65537, 248320}) {
+        for (int k : {1, 20, 64, 65}) {
+            test_cases.emplace_back(new test_top_k(GGML_TYPE_F32, {cols, 2, 1, 1}, k));
+            test_cases.emplace_back(new test_top_k(GGML_TYPE_F32, {cols, 2, 1, 1}, k, true));
+        }
+    }
+
     // a selection of the indexer of sparse attention, with more ties at the threshold than slots
     test_cases.emplace_back(new test_top_k(GGML_TYPE_F32, {1088, 2048, 1, 1}, 512, true));
 

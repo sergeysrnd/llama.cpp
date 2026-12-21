@@ -966,6 +966,19 @@ void add_eval_cases_gemm(std::vector<std::unique_ptr<test_case>> & test_cases) {
         // many columns, the last block is not full
         test_cases.emplace_back(new test_mul_mat(type_a, GGML_TYPE_F32, 3, 100003, 3, {1, 1}, {1, 1}));
     }
+    // SM86 direct streaming and ordinary fallback, including incomplete row tiles.
+    for (ggml_type w : {GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, GGML_TYPE_Q8_0}) {
+        for (int rows : {48, 49}) {
+            test_cases.emplace_back(new test_mul_mat(w, GGML_TYPE_F32, rows, 7, 2048, {1, 1}, {1, 1}));
+            test_cases.emplace_back(new test_mul_mat_id(w, GGML_TYPE_F32, 4, 2, false, rows, 13, 2048));
+        }
+    }
+    for (ggml_type w : {GGML_TYPE_F32, GGML_TYPE_BF16}) {
+        for (int n : {1, 3, 5, 8}) {
+            test_cases.emplace_back(new test_mul_mat(w, GGML_TYPE_F32, 64, n, 2048, {1, 1}, {1, 1}));
+        }
+    }
+
     // just outside the small-K limits, a strided src0 view and a broadcast
     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F32, GGML_TYPE_F32, 17, 4096, 3, {1, 1}, {1, 1}));
     test_cases.emplace_back(new test_mul_mat(GGML_TYPE_F32, GGML_TYPE_F32, 3, 4096, 9, {1, 1}, {1, 1}));
