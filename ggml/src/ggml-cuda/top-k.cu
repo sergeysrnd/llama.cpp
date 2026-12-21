@@ -250,6 +250,9 @@ static __global__ void top_k_radix_gather(
     }
 }
 
+#include "rtx3090.cuh"
+#include "rtx3090-topk.cuh"
+
 static void top_k_radix_cuda(
         ggml_cuda_pool & pool,
         const float * src, int * dst, int ncols, int64_t nrows, int k, cudaStream_t stream) {
@@ -336,6 +339,12 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     ggml_cuda_pool & pool  = ctx.pool();
 
     const int device = ggml_cuda_get_device();
+#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+    if (rtx3090_enabled(device, rtx3090_op::topk) && ggml_is_contiguous(dst) &&
+            rtx3090_topk(pool, src0_d, dst_d, ncols, nrows, k, stream)) {
+        return;
+    }
+#endif
 
 #ifdef CUB_TOP_K_AVAILABLE
     // a single row always uses DeviceTopK if available

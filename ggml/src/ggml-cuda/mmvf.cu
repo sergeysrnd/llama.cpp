@@ -7,6 +7,7 @@
 #include "common-math.cuh"
 #include "unary.cuh"
 #include "mmvf.cuh"
+#include "rtx3090-mmvf.cuh"
 #include "convert.cuh"
 
 static __device__ __forceinline__ float2 mmvf_load_fp8x2(const ggml_fp8_e4m3_t * x, const int col2) {
@@ -912,6 +913,13 @@ void ggml_cuda_mul_mat_vec_f(ggml_backend_cuda_context & ctx, const ggml_tensor 
     const int64_t stride_channel_y   = ids ? s11  : s12;
 
     const int64_t ids_stride = ids ? ids->nb[1] / ggml_type_size(ids->type) : 0;
+
+#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+    if (!ids && !fusion && rtx3090_enabled(ctx.device, rtx3090_op::mmvf) &&
+            rtx3090_mmvf(src0, src1, dst, ctx.stream())) {
+        return;
+    }
+#endif
 
     // BF16 and FP8 weights: an F32 or a BF16 src1, an F32 or a BF16 dst
     const auto launch_bf16_fp8 = [&](const auto * src0_d) {
