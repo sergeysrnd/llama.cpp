@@ -78,6 +78,11 @@ class Host(unittest.TestCase):
         for units in (4, 5, 8, 16, 23):
             self.assertEqual(sorted(i for w in range(4) for i in range(w, units, 4)), list(range(units)))
 
+    def test_missing_tools(self):
+        with patch.object(run.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(SystemExit, "cmake, nvcc"):
+                run.preflight()
+
     def test_build_flags(self):
         for windows in (True, False):
             with patch.object(run, "WIN", windows), patch.object(run.subprocess, "run") as call:

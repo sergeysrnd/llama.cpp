@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import statistics
 import subprocess
@@ -33,6 +34,15 @@ def binary(name):
         if path.is_file():
             return str(path)
     raise SystemExit(f"Missing {exe} in {BUILD}. Run build first.")
+
+
+def preflight():
+    tools = ["cmake", "nvcc"] + ([] if WIN else ["ninja"])
+    missing = [name for name in tools if not shutil.which(name)]
+    if missing:
+        raise SystemExit("Missing build tools in PATH: " + ", ".join(missing) + ". See rtx3090/README.md")
+    if not (ROOT / "CMakeLists.txt").is_file():
+        raise SystemExit("Run from a full checkout of the rtx3090-sm86 branch.")
 
 
 def build(jobs):
@@ -158,6 +168,7 @@ def main():
     if min(a.jobs, a.ctx, a.tokens, a.repeats, a.port) < 1 or a.port > 65535:
         p.error("Expected positive sizes and a valid port")
     if a.action == "build":
+        preflight()
         return build(a.jobs)
     if a.action == "test":
         return test()
